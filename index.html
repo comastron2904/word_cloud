@@ -3261,7 +3261,7 @@ const Cloud = (() => {
     const ranked = cost => { const key = new Float64Array(cost.length); for (let k = 0; k < key.length; k++) key[k] = Math.round(cost[k] * 16) * 8192 + k; return Array.from(key.sort(), v => v % 8192); };
     const orders = t => words.map((w, i) => {
       const hx = cx + Math.cos(w.home + t.turn) * half, hy = cy + Math.sin(w.home + t.turn) * half * .8;
-      const cost = cand.map(p => i === 0 ? Math.hypot(p[0] - cx, p[1] - cy) : Math.hypot((p[0] - cx) * t.ax, p[1] - cy) + t.w * Math.hypot(p[0] - hx, p[1] - hy));
+      const cost = cand.map(p => w.rank <= 3 ? Math.hypot((p[0] - cx) * Math.max(1, t.ax), p[1] - cy) : Math.hypot((p[0] - cx) * t.ax, p[1] - cy) + t.w * Math.hypot(p[0] - hx, p[1] - hy));
       return ranked(cost);
     });
     function pack(S, ratio, ord) {
@@ -3281,11 +3281,26 @@ const Cloud = (() => {
       }
       return placed;
     }
+    /* 1·2·3등 묶음의 넓이 중심 */
+    function heart(out) {
+      let x = 0, y = 0, m = 0;
+      out.forEach((b, i) => { if (words[i].rank > 3) return; const a = b.hw * b.hh; x += b.x * a; y += b.y * a; m += a; });
+      return { x: x / m, y: y / m };
+    }
+    /* 상위가 가운데 모이고 나머지가 바깥을 두른 정도 (0이면 완벽) */
+    function scatter(out) {
+      if (n < 4) return 0;
+      const d = out.map(b => Math.hypot((b.x - cx) / R.w, (b.y - cy) / R.h)), h = heart(out);
+      let bad = 0, pairs = 0;
+      words.forEach((a, i) => { if (a.rank <= 3) words.forEach((b, j) => { if (b.rank > 3) { pairs++; if (d[j] < d[i] + .04) bad++; } }); });
+      return Math.min(.9, (pairs ? bad / pairs : 0) * .9 + Math.hypot((h.x - cx) / R.w, (h.y - cy) / R.h) * 1.5);
+    }
     /* 전체를 모양 가운데로 (들어가는 만큼만) */
     function center(out) {
       for (let pass = 0; pass < 2; pass++) for (const axis of ['y', 'x']) {
         const ext = b => axis === 'x' ? Math.abs(b.c) * b.hw + Math.abs(b.s) * b.hh : Math.abs(b.s) * b.hw + Math.abs(b.c) * b.hh;
-        const mid = (Math.min(...out.map(b => b[axis] - ext(b))) + Math.max(...out.map(b => b[axis] + ext(b)))) / 2;
+        const box = (Math.min(...out.map(b => b[axis] - ext(b))) + Math.max(...out.map(b => b[axis] + ext(b)))) / 2;
+        const mid = n > 3 ? lerp(box, heart(out)[axis], .7) : box; // 상위 단어 묶음이 한가운데 오도록
         const want = (axis === 'x' ? cx : cy) - mid;
         for (const k of [1, .75, .5, .25]) { out.forEach(b => b[axis] += want * k); if (out.every(fits)) break; out.forEach(b => b[axis] -= want * k); }
       }
@@ -3309,29 +3324,47 @@ const Cloud = (() => {
       let score = 0;
       for (const t of tries) {
         const ord = orders(t);
-        let lo = S * .95, hi = cap, r = lo ? pack(lo, ratio, ord) : null;
+        let lo = S * .7, hi = cap, r = lo ? pack(lo, ratio, ord) : null;
         if (S && !r) continue;
         const full = pack(cap, ratio, ord);
         if (full) { r = full; lo = cap; }
         else for (let k = 0; k < 7; k++) { const mid = (lo + hi) / 2, p = pack(mid, ratio, ord); if (p) { lo = mid; r = p; } else hi = mid; }
         if (!r) continue;
         center(r);
-        const v = lo * (1 - .5 * tilt(r));
+        const v = lo * (1 - .5 * tilt(r)) * (1 - scatter(r));
         if (v > score) { score = v; res = r; S = lo; }
       }
       if (!res) continue;
       /* 지금 자리를 살짝 벌리고 다시 채워 넣으며 조금씩 키운다 */
       for (let k = 0, grow = 1.05; k < 14 && S < cap; k++) {
         const s = Math.min(cap, S * grow), push = 1 + (k % 4) * .06;
-        const r = pack(s, ratio, res.map((b, i) => ranked(cand.map(p => i ? Math.hypot(p[0] - cx - (b.x - cx) * push, (p[1] - cy - (b.y - cy) * push) * 1.4) : Math.hypot(p[0] - cx, p[1] - cy)))));
-        if (r) { center(r); if (tilt(r) < .3) { res = r; S = s; continue; } }
+        const r = pack(s, ratio, res.map((b, i) => ranked(cand.map(p => words[i].rank > 3 ? Math.hypot(p[0] - cx - (b.x - cx) * push, (p[1] - cy - (b.y - cy) * push) * 1.4) : Math.hypot(p[0] - b.x, p[1] - b.y)))));
+        if (r) { center(r); if (tilt(r) < .3 && scatter(r) <= scatter(res) + .03) { res = r; S = s; continue; } }
         grow = 1 + (grow - 1) * .8;
       }
       const small = S * low;
       if (!best || small > best.small) best = { res, small };
       if (small >= floor || low === 1) break;
     }
-    return best ? best.res : [];
+    if (!best) return [];
+    /* 마무리: 상위 단어부터 차례로 가운데를 향해 빈틈을 좁힌다 */
+    const out = best.res, ok = (b, i) => fits(b) && out.every((q, j) => j === i || !hit(b, q));
+    const mx = out[0].x, my = out[0].y, unitStep = Math.min(W, H) / 200;
+    for (let pass = 0; pass < 60; pass++) {
+      let moved = false;
+      for (let i = 1; i < n; i++) {
+        const b = out[i], dx = mx - b.x, dy = my - b.y;
+        for (const [sx, sy] of words[i].rank <= 3 ? [[dx, dy], [dx, 0], [0, dy]] : [[dx, dy], [0, dy]]) {
+          const len = Math.hypot(sx, sy); if (len < unitStep) continue;
+          const ox = b.x, oy = b.y; b.x += sx / len * unitStep; b.y += sy / len * unitStep;
+          if (ok(b, i)) { moved = true; break; }
+          b.x = ox; b.y = oy;
+        }
+      }
+      if (!moved) break;
+    }
+    center(out);
+    return out;
   }
 
   /* ---------- 화면 ---------- */
