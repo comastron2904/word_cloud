@@ -119,6 +119,7 @@ legend.st-label{margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){.wc-float{animation:none}.wc-hover{transition:none}}
 .wc-tip{position:absolute;left:0;top:0;z-index:80;pointer-events:none;padding:8px 16px;border-radius:12px;background:#1e293b;color:#fff;font-size:clamp(16px,2.2vh,24px);font-weight:500;white-space:nowrap;box-shadow:0 8px 20px rgba(30,41,59,.22)}
 .wc-tip b{font-weight:900;margin-left:6px}
+.wc-tip i{font-style:normal;font-weight:900;color:#f5d0fe;margin-right:8px}
 
 /* ===== 메인(진행자) 화면 ===== */
 .ho-root{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:16px;padding:14px clamp(14px,1.6vw,28px) 18px;isolation:isolate}
@@ -218,6 +219,25 @@ legend.st-label{margin-bottom:8px}
 .ho-full{position:absolute;right:12px;top:12px;z-index:30;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:13px;background:rgba(255,255,255,.85);color:#475569;box-shadow:0 2px 8px rgba(100,116,139,.2)}
 .ho-full:hover{color:var(--purple)}
 .ho-full svg{width:20px;height:20px}
+.ho-rank-btn{position:absolute;right:64px;top:12px;z-index:30;height:44px;padding:0 14px;display:flex;align-items:center;gap:6px;border-radius:13px;font-weight:700;font-size:15px;background:rgba(255,255,255,.85);color:#475569;box-shadow:0 2px 8px rgba(100,116,139,.2)}
+.ho-rank-btn:hover{color:var(--purple)}
+.ho-rank-btn[aria-expanded=true]{background:var(--purple);color:#fff}
+.ho-rank-btn svg{width:18px;height:18px}
+.ho-canvas{--rank-w:clamp(250px,29%,400px)}
+.ho-canvas.has-rank :is(.ho-cloud,.ho-empty){left:var(--rank-w)}
+.ho-rank{position:absolute;left:0;top:0;bottom:0;width:var(--rank-w);z-index:20;display:flex;flex-direction:column;padding:14px 10px 14px 14px;background:rgba(255,255,255,.8);border-right:1px solid #e8e6f3}
+.ho-rank h2{flex:none;font-size:clamp(20px,2.8vh,30px);line-height:1.3;margin:0 0 6px 6px}
+.ho-rank ol{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.ho-rank li{flex:1 0 auto;max-height:60px;min-height:30px;display:flex;align-items:center;gap:8px;padding:2px 8px 2px 6px;border-radius:12px;font-size:clamp(14px,1.9vh,20px);font-weight:500;line-height:1.2}
+.ho-rank li b{flex:none;width:2.6em;text-align:center;font-weight:700;color:#475569}
+.ho-rank li span{flex:1;min-width:0}
+.ho-rank li em{flex:none;font-style:normal;font-weight:700;color:#475569;font-variant-numeric:tabular-nums}
+.ho-rank-icon{flex:none;width:clamp(22px,3.4vh,36px);height:clamp(22px,3.4vh,36px);object-fit:contain}
+.ho-rank .is-top{font-size:clamp(16px,2.3vh,25px);font-weight:700;background:#f6f1fd}
+.ho-rank .is-top b{color:#fff;border-radius:9px;padding:3px 0;font-size:.9em;background:#2563eb}
+.ho-rank .is-r1 b{background:#d92d6b}.ho-rank .is-r2 b{background:#8b2fe0}
+.ho-rank .is-none{color:#64748b}
+.ho-rank .is-none em,.ho-rank .is-none b{color:#64748b}
 .ho-canvas:fullscreen{width:100vw;height:100vh;border:0;border-radius:0;box-shadow:none}
 .ho-canvas.is-cover{position:fixed;inset:0;z-index:100;height:100dvh!important;border:0;border-radius:0}
 
@@ -264,6 +284,9 @@ legend.st-label{margin-bottom:8px}
   .ho-retry{order:9;width:100%;text-align:center}
   .ho-qr{max-width:300px;margin:0 auto}
   .ho-setup h1{font-size:27px}
+  .ho-canvas{--rank-w:100%}
+  .ho-canvas.has-rank .ho-cloud{left:0}
+  .ho-rank{background:#fdfcff;padding-top:60px}
 }
 
 /* ===== 분임 화면 (휴대폰 우선) ===== */
@@ -2711,6 +2734,11 @@ const VALUE_BY_ID = Object.fromEntries(VALUES.map(v => [v.id, v]));
 const MAX_TEAMS = 40;
 
 /* votes: [{team, picks:[1등id, 2등id, 3등id]}] → [{id, name, score, firsts}] 점수 내림차순, 0점 제외 */
+/* 점수 내림차순 목록에 등수 붙이기. 점수가 같으면 같은 등수 (1, 2, 2, 4) */
+function withRank(list) {
+  let rank = 0;
+  return list.map((x, i) => { if (!i || x.score !== list[i - 1].score) rank = i + 1; return { ...x, rank }; });
+}
 function tally(votes) {
   const acc = {};
   for (const v of votes) v.picks.forEach((id, i) => {
@@ -2718,9 +2746,9 @@ function tally(votes) {
     const a = acc[id] || (acc[id] = { id, name: VALUE_BY_ID[id].name, score: 0, firsts: 0 });
     a.score += POINTS[i]; if (i === 0) a.firsts++;
   });
-  return Object.values(acc).sort((a, b) =>
+  return withRank(Object.values(acc).sort((a, b) =>
     b.score - a.score || b.firsts - a.firsts ||
-    VALUES.findIndex(v => v.id === a.id) - VALUES.findIndex(v => v.id === b.id));
+    VALUES.findIndex(v => v.id === a.id) - VALUES.findIndex(v => v.id === b.id)));
 }
 const $ = (s, root = document) => root.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -3141,7 +3169,7 @@ const Cloud = (() => {
   const TAU = Math.PI * 2, RAD = Math.PI / 180;
   const MAX_EXT = .13;        // 입체감 100일 때 두께(em)
   const FLOAT_Y = .035, FLOAT_R = .7; // 떠다니는 폭: ±em, ±도
-  const PAD = [.05, .04]; const STEP = .93; // 점수가 다르면 글자 크기도 최소 7% 차이
+  const PAD = [.05, .04]; const STEP = .95; // 점수가 다르면 글자 크기도 최소 5% 차이
   const SPRING = 'cubic-bezier(.34,1.4,.64,1)', GLIDE = 'cubic-bezier(.3,.9,.3,1)';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -3210,13 +3238,14 @@ const Cloud = (() => {
     return Math.abs(dx * a.c + dy * a.s) < a.hw + b.hw * c + b.hh * s && Math.abs(-dx * a.s + dy * a.c) < a.hh + b.hw * s + b.hh * c &&
            Math.abs(dx * b.c + dy * b.s) < b.hw + a.hw * c + a.hh * s && Math.abs(-dx * b.s + dy * b.c) < b.hh + a.hw * s + a.hh * c;
   }
-  function layout(words, W, H, rotate) {
+  function layout(words, W, H, rotate, corner) {
     const n = words.length; if (!n) return [];
     const shape = mask(FIELD), R = fieldRect(W, H), cx = R.x + shape.cx * R.w, cy = R.y + shape.cy * R.h;
     const inside = (x, y) => { const i = Math.floor((x - R.x) / R.w * G), j = Math.floor((y - R.y) / R.h * G); return i >= 0 && j >= 0 && i < G && j < G && shape.mask[j * G + i] === 1; };
     const fits = b => {
       const ex = Math.abs(b.c) * b.hw + Math.abs(b.s) * b.hh, ey = Math.abs(b.s) * b.hw + Math.abs(b.c) * b.hh;
       if (b.x - ex < 3 || b.y - ey < 3 || b.x + ex > W - 3 || b.y + ey > H - 3) return false;
+      if (corner && b.x + ex > W - corner[0] && b.y - ey < corner[1]) return false; // 오른쪽 위 버튼 자리
       const hw = b.hw * .97, hh = b.hh * .9; // 모서리는 둥그니 살짝 봐준다
       for (let k = -4; k <= 4; k++) { const u = hw * k / 4; for (const v of [-hh, hh]) if (!inside(b.x + u * b.c - v * b.s, b.y + u * b.s + v * b.c)) return false; }
       return true;
@@ -3224,7 +3253,7 @@ const Cloud = (() => {
     const top = words[0].score, NX = 46, NY = 34, cand = [];
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = R.x + (i + .5) / NX * R.w, y = R.y + (j + .5) / NY * R.h; if (inside(x, y)) cand.push([x, y]); }
     cand.push([cx, cy]);
-    const half = Math.sqrt(R.w * R.h) / 2, cap = Math.min(R.h * .25, R.w * .25);
+    const half = Math.sqrt(R.w * R.h) / 2, cap = Math.min(R.h * .3, R.w * .25);
 
     /* 시도마다 거리 재는 법을 조금씩 달리해, 크게 들어가면서 치우치지 않은 배치를 고른다 */
     const tries = [.8, .5, 1.1].map(ax => ({ ax, turn: 0, w: 0 }));
@@ -3268,8 +3297,13 @@ const Cloud = (() => {
     }
     const floor = Math.min(26, Math.min(W / 1000, H / 560) * 26);
     let best = null;
-    for (const min of [.26, .36, .46, .58, .72, .86]) { // 작은 단어가 너무 작아지면 차이를 완만하게
-      const ratio = words.map(w => min + (1 - min) * (w.score / top) ** .85);
+    /* 1·2·3등은 확 크게, 4등부터는 3등의 절반 남짓에서 시작. 작은 단어가 안 읽힐 만큼 작아지면 차이를 완만하게 */
+    const rest = (words.find(w => w.rank > 3) || words[0]).score;
+    for (const [low4, top4] of [[.26, .36], [.31, .4], [.36, .44], [.42, .5]]) {
+      const ratio = words.map(w => {
+        const s = w.score / top;
+        return w.rank === 1 ? 1 : w.rank === 2 ? lerp(.74, .88, s) : w.rank === 3 ? lerp(.6, .76, s) : low4 + (top4 - low4) * (w.score / rest);
+      });
       for (let i = 1; i < n; i++) ratio[i] = words[i].score === words[i - 1].score ? ratio[i - 1] : Math.min(ratio[i], ratio[i - 1] * STEP);
       const low = Math.min(...ratio); let res = null, S = 0;
       let score = 0;
@@ -3301,7 +3335,7 @@ const Cloud = (() => {
   }
 
   /* ---------- 화면 ---------- */
-  function create(root) {
+  function create(root, { corner = null } = {}) {
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const box = document.createElement('div');
     box.className = 'wc-root';
@@ -3359,7 +3393,7 @@ const Cloud = (() => {
       const e = els.get(id), it = items.find(i => i.id === id);
       if (!e || !e.target || !it) return hideTip();
       tipId = id;
-      tip.innerHTML = `${esc(it.name)} <b>${it.score}점</b>`; tip.hidden = false;
+      tip.innerHTML = `<i>${it.rank}등</i>${esc(it.name)} <b>${it.score}점</b>`; tip.hidden = false;
       const [x, y, a] = e.target, w = e.body.offsetWidth / 2, h = e.body.offsetHeight / 2;
       const ey = (Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h) * 1.12 + 14, tw = tip.offsetWidth / 2, th = tip.offsetHeight;
       const top = y - ey - th >= 6 ? y - ey - th : Math.min(y + ey + 6, H - th - 6);
@@ -3381,7 +3415,7 @@ const Cloud = (() => {
       const words = items.map(it => ({ ...it, ...traits(it.id), m: measure(it.name, font) }));
       words.forEach(w => { w.box = boxEm(w); });
       const key = JSON.stringify([W, H, opt.rotate, words.map(w => [w.id, w.score, w.m])]);
-      if (key !== laid.key) laid = { key, pos: layout(words, W, H, opt.rotate) };
+      if (key !== laid.key) laid = { key, pos: layout(words, W, H, opt.rotate, corner) };
       const shrink = lerp(.72, 1, ((clamp(opt.density, 10, 100) - 10) / 90) ** .8);
       const keep = new Set(words.map(w => w.id));
       for (const [id, e] of els) if (!keep.has(id)) leave(id, e);
@@ -3413,8 +3447,7 @@ const Cloud = (() => {
         }
         e.target = target; e.fs = fs; e.score = w.score;
       });
-      let rank = 0;
-      sr.innerHTML = words.map((w, i) => { if (!i || w.score !== words[i - 1].score) rank = i + 1; return `<li value="${rank}">${esc(w.name)} ${w.score}점</li>`; }).join('');
+      sr.innerHTML = words.map(w => `<li value="${w.rank}">${esc(w.name)} ${w.score}점</li>`).join('');
       if (tipId) showTip(tipId);
     }
 
@@ -3438,7 +3471,7 @@ const Cloud = (() => {
     return {
       update(next) {
         if (dead) return;
-        items = (next || []).filter(i => i && i.score > 0).slice(0, 12).sort((a, b) => b.score - a.score); // 동점은 받은 순서 유지
+        items = withRank((next || []).filter(i => i && i.score > 0).slice(0, 12).sort((a, b) => b.score - a.score)); // 동점은 받은 순서 유지
         render('glide');
       },
       setOptions(o) {
@@ -3470,6 +3503,7 @@ const Host = (function () {
     minus: svg('<path d="M5 12h14"/>'),
     expand: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
     shrink: svg('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>'),
+    rank: svg('<path d="M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10M3 20h18"/>'),
     down: svg('<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>'),
     close: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
   };
@@ -3641,6 +3675,8 @@ const Host = (function () {
           </div>
           <div class="ho-canvas clay-card">
             <div class="ho-cloud"></div>
+            <aside class="ho-rank" id="ho-rank" aria-label="가치 순위" hidden></aside>
+            <button type="button" class="ho-rank-btn" aria-expanded="false" aria-controls="ho-rank">${ICON.rank}순위</button>
             <button type="button" class="ho-full" aria-label="워드클라우드 전체화면" title="전체화면">${ICON.expand}</button>
             <div class="ho-empty" hidden>
               <p class="font-display">첫 번째 분임을 기다리고 있어요</p>
@@ -3664,10 +3700,11 @@ const Host = (function () {
         </div></dialog>
       </div>`;
 
-    const me = live = { session, votes: null, alive: true, closed: false, unsub: null, cloud: Cloud.create($('.ho-cloud', stage)) };
+    const me = live = { session, votes: null, alive: true, closed: false, unsub: null, rankOpen: false, cloud: Cloud.create($('.ho-cloud', stage), { corner: [164, 64] }) };
     me.cloud.setOptions(Settings.get());
 
     bindFull($('.ho-canvas', stage));
+    $('.ho-rank-btn', stage).onclick = () => { me.rankOpen = !me.rankOpen; showRank(me); };
     $('.ho-chips', stage).onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       const t = Number(b.dataset.team); showTeam(me, me.open === t ? null : t);
@@ -3688,6 +3725,17 @@ const Host = (function () {
       onStatus: s => { if (me.alive && !me.closed) setRetry(s === 'retry'); },
     });
     if (me.alive && !me.closed) me.unsub = unsub; else unsub();
+  }
+
+  /* 12가지 가치의 등수와 점수. 열면 워드클라우드가 옆으로 비켜난다 */
+  function showRank(me) {
+    const box = $('.ho-rank', stage), items = me.items || [], rest = VALUES.filter(v => !items.some(i => i.id === v.id));
+    box.hidden = !me.rankOpen;
+    $('.ho-canvas', stage).classList.toggle('has-rank', me.rankOpen);
+    $('.ho-rank-btn', stage).setAttribute('aria-expanded', String(me.rankOpen));
+    if (!me.rankOpen) return;
+    const row = (v, rank, score) => `<li class="${rank && rank <= 3 ? 'is-top is-r' + rank : rank ? '' : 'is-none'}"><b>${rank ? rank + '등' : '-'}</b>${iconImg(v.id, 'ho-rank-icon')}<span>${esc(v.name)}</span><em>${score}점</em></li>`;
+    box.innerHTML = `<h2 class="font-display">가치 순위</h2><ol>${items.map(i => row(i, i.rank, i.score)).join('')}${rest.map(v => row(v, 0, 0)).join('')}</ol>`;
   }
 
   /* 분임 번호를 누르면 그 분임이 고른 가치 */
@@ -3734,7 +3782,9 @@ const Host = (function () {
     }
     if (prev && !added.length && !changed.length && prev.size === next.size) return;
 
-    me.cloud.update(tally(votes.filter(v => next.has(v.team))));
+    me.items = tally(votes.filter(v => next.has(v.team)));
+    me.cloud.update(me.items);
+    showRank(me);
     $('.ho-empty', stage).hidden = next.size > 0;
     $('.ho-count b', stage).textContent = `${next.size} / ${n}`;
     stage.querySelectorAll('.ho-chips button').forEach(li => {
