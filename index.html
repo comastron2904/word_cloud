@@ -186,6 +186,9 @@ legend.st-label{margin-bottom:8px}
 .ho-qr-hint svg{width:13px;height:13px}
 .ho-qr:hover .ho-qr-hint,.ho-qr:focus-visible .ho-qr-hint{opacity:1}
 .ho-addr{text-align:center;font-size:clamp(14px,1.9vh,19px);line-height:1.35;font-weight:700;color:#475569;overflow-wrap:anywhere;word-break:normal}
+.ho-qr-row{display:flex;align-items:center;justify-content:center;gap:10px}
+.ho-qr-row .ho-addr{flex:1;min-width:0;text-align:left}
+.ho-qr-row .btn{flex:none;padding:0 12px;font-size:14px;gap:6px}
 .ho-addr b{color:var(--purple);font-weight:900;letter-spacing:.04em}
 .ho-addr span{white-space:nowrap}
 .ho-demo{font-size:clamp(13px,1.5vh,16px);line-height:1.45;color:#713f12;background:#fef3c7;border-radius:12px;padding:8px 12px}
@@ -197,7 +200,7 @@ legend.st-label{margin-bottom:8px}
 .ho-chips button.is-on{color:#fff;background:linear-gradient(135deg,#9333ea,#c02678);box-shadow:0 3px 0 #6b21a8,inset 0 2px 4px rgba(255,255,255,.35)}
 .ho-chips button.is-new{animation:ho-pop .5s var(--spring)}
 @keyframes ho-pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:none}}
-.ho-live.is-closed :is(.ho-qr,.ho-addr,.ho-demo){display:none}
+.ho-live.is-closed :is(.ho-qr,.ho-qr-row,.ho-demo){display:none}
 
 .ho-teams{position:relative}
 .ho-chips button{width:100%;padding:0}
@@ -223,7 +226,7 @@ legend.st-label{margin-bottom:8px}
 .ho-big-in{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 .ho-big .ho-qr-svg{flex:0 1 92vw;min-height:0;width:100%}
 .ho-big .ho-addr{font-size:clamp(18px,3.6vh,40px)}
-.ho-big .btn{position:absolute;right:20px;top:20px}
+.ho-big-btns{position:absolute;right:20px;top:20px;display:flex;gap:10px}
 .ho-confirm{width:min(430px,calc(100vw - 32px));padding:28px 26px 30px;background:#fff;color:var(--ink);text-align:center}
 .ho-confirm::backdrop{background:rgba(30,41,59,.45)}
 .ho-confirm h2{font-size:27px;line-height:1.3;margin-bottom:10px}
@@ -3467,6 +3470,7 @@ const Host = (function () {
     minus: svg('<path d="M5 12h14"/>'),
     expand: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
     shrink: svg('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>'),
+    down: svg('<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>'),
     close: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
   };
   const TITLE_MAX = 60, DESC_MAX = 300, TEAMS_DEFAULT = 6;
@@ -3603,6 +3607,23 @@ const Host = (function () {
     return `<svg class="ho-qr-svg" viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${s}" height="${s}" rx="2" fill="#fff" shape-rendering="auto"/><path d="${d}" fill="#111827"/></svg>`;
   }
 
+  /* QR코드만 PNG로 저장 (인쇄해도 선명하도록 1200px 이상, 흰 여백 포함) */
+  function saveQr(text, session) {
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), m = 4, k = Math.ceil(1200 / (n + m * 2)), c = document.createElement('canvas');
+    c.width = c.height = (n + m * 2) * k;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let x = 0; x < n; x++) if (q.isDark(r, x)) g.fillRect((x + m) * k, (r + m) * k, k, k);
+    c.toBlob(blob => {
+      if (!blob) return toast('QR코드를 저장하지 못했어요. 다시 눌러 주세요');
+      const a = document.createElement('a'), name = session.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 40);
+      a.href = URL.createObjectURL(blob); a.download = `QR_${name ? name + '_' : ''}${session.code}.png`;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }, 'image/png');
+  }
+
   function showLive(session) {
     const n = session.teamCount, url = joinUrl(session.code), isFile = location.protocol === 'file:';
     const cut = url.lastIndexOf('?s=');
@@ -3629,7 +3650,7 @@ const Host = (function () {
         </section>
         <aside class="ho-side clay-card" aria-label="참여 안내">
           <button type="button" class="ho-qr" aria-label="QR코드 크게 보기">${qr}<span class="ho-qr-hint">${ICON.expand}크게 보기</span></button>
-          ${addr}
+          <div class="ho-qr-row">${addr}<button type="button" class="btn btn-white ho-save">${ICON.down}QR 저장</button></div>
           ${isFile || Store.isDemo ? `<p class="ho-demo">테스트 모드: 이 브라우저의 다른 탭에서만 참여할 수 있어요 <a href="${esc(url)}" target="_blank" rel="noopener">분임 화면 열기</a></p>` : ''}
           <div class="ho-teams">
             <p class="ho-count"><b class="font-display">0 / ${n}</b> 분임 완료</p>
@@ -3639,7 +3660,7 @@ const Host = (function () {
         </aside>
         <dialog class="ho-big" aria-label="참여 QR코드"><div class="ho-big-in">
           ${qr}${addr}
-          <button type="button" class="btn btn-white">${ICON.close}닫기</button>
+          <div class="ho-big-btns"><button type="button" class="btn btn-white ho-save">${ICON.down}QR 저장</button><button type="button" class="btn btn-white">${ICON.close}닫기</button></div>
         </div></dialog>
       </div>`;
 
@@ -3655,7 +3676,8 @@ const Host = (function () {
 
     const big = $('.ho-big', stage);
     $('.ho-qr', stage).onclick = () => big.showModal();
-    big.onclick = () => big.close();
+    big.onclick = e => { if (!e.target.closest('.ho-save')) big.close(); };
+    stage.querySelectorAll('.ho-save').forEach(b => b.onclick = () => saveQr(url, session));
 
     setActions(`<button type="button" class="btn btn-white ho-end">${ICON.stop}활동 마치기</button>`);
     $('.ho-end', bar).onclick = () => confirmEnd(me);
