@@ -6,7 +6,7 @@
 <title>가치 워드클라우드</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Do+Hyeon&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Do+Hyeon&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script>
 /* ★ Supabase 연결 정보 — 이 두 줄만 채우면 됩니다 (Project Settings → API) ★ */
 const SUPABASE_URL = 'https://upskgdpuhwlosazljozb.supabase.co';
@@ -98,6 +98,14 @@ legend.st-label{margin-bottom:8px}
 @media (max-width:640px){
   .st-panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-width:none;height:min(50vh,430px);transform:translateY(calc(100% + 24px))}
 }
+/* 차분한 톤 */
+.st-chip input:checked+span{background:#6d5a96;border-color:#d9d3ea;box-shadow:0 4px 0 #4e4070,inset 0 2px 4px rgba(255,255,255,.3)}
+.st-range::-webkit-slider-runnable-track{background:#d9d3ea}
+.st-range::-moz-range-track{background:#d9d3ea}
+.st-range::-webkit-slider-thumb{border-color:#6d5a96;box-shadow:0 2px 6px rgba(78,64,112,.3)}
+.st-range::-moz-range-thumb{border-color:#6d5a96}
+.st-toggle input:checked~i{background:#6d5a96}
+.st-out{color:#4e4070;background:#eeebf5}
 
 /* ===== 입체 워드클라우드 ===== */
 .wc-root{position:relative;width:100%;height:100%;min-height:0}
@@ -125,9 +133,9 @@ legend.st-label{margin-bottom:8px}
 .ho-root{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:16px;padding:14px clamp(14px,1.6vw,28px) 18px;isolation:isolate}
 .ho-blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .ho-blobs i{position:absolute;border-radius:50%;width:46vmax;height:46vmax}
-.ho-blobs i:nth-child(1){left:-16vmax;top:-18vmax;background:radial-gradient(closest-side,rgba(249,168,212,.6),transparent)}
-.ho-blobs i:nth-child(2){right:-16vmax;bottom:-20vmax;background:radial-gradient(closest-side,rgba(165,180,252,.6),transparent)}
-.ho-blobs i:nth-child(3){left:36%;top:30%;width:34vmax;height:34vmax;background:radial-gradient(closest-side,rgba(253,230,138,.45),transparent)}
+.ho-blobs i:nth-child(1){left:-16vmax;top:-18vmax;background:radial-gradient(closest-side,rgba(249,168,212,.28),transparent)}
+.ho-blobs i:nth-child(2){right:-16vmax;bottom:-20vmax;background:radial-gradient(closest-side,rgba(165,180,252,.28),transparent)}
+.ho-blobs i:nth-child(3){left:36%;top:30%;width:34vmax;height:34vmax;background:radial-gradient(closest-side,rgba(253,230,138,.2),transparent)}
 
 .ho-bar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 14px 10px;border-radius:24px}
 .ho-brand{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
@@ -198,7 +206,7 @@ legend.st-label{margin-bottom:8px}
 .ho-count b{font-size:1.6em;line-height:1;color:var(--ink);margin-right:2px}
 .ho-chips{list-style:none;margin:0;padding:0 0 3px;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:8px 6px}
 .ho-chips button{display:grid;place-items:center;height:clamp(28px,4.4vh,46px);border-radius:11px;font-weight:700;font-size:clamp(14px,1.8vh,18px);color:#64748b;background:#f1f5f9;box-shadow:inset 0 2px 5px rgba(148,163,184,.35);transition:background .25s,color .25s}
-.ho-chips button.is-on{color:#fff;background:linear-gradient(135deg,#9333ea,#c02678);box-shadow:0 3px 0 #6b21a8,inset 0 2px 4px rgba(255,255,255,.35)}
+.ho-chips button.is-on{color:#fff;background:#6d5a96;box-shadow:0 3px 0 #4e4070,inset 0 2px 4px rgba(255,255,255,.35)}
 .ho-chips button.is-new{animation:ho-pop .5s var(--spring)}
 @keyframes ho-pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:none}}
 .ho-live.is-closed :is(.ho-qr,.ho-qr-row,.ho-demo){display:none}
@@ -234,7 +242,7 @@ legend.st-label{margin-bottom:8px}
 .ho-rank li em{flex:none;font-style:normal;font-weight:700;color:#475569;font-variant-numeric:tabular-nums}
 .ho-rank-icon{flex:none;width:clamp(22px,3.4vh,36px);height:clamp(22px,3.4vh,36px);object-fit:contain}
 .ho-rank .is-top{font-size:clamp(16px,2.3vh,25px);font-weight:700;background:#f6f1fd}
-.ho-rank .is-top b{color:#fff;border-radius:9px;padding:3px 0;font-size:.9em;background:#2563eb}
+.ho-rank .is-top b{color:#fff;border-radius:9px;padding:3px 0;font-size:.9em}
 .ho-rank .is-r1 b{background:#d92d6b}.ho-rank .is-r2 b{background:#8b2fe0}
 .ho-rank .is-none{color:#64748b}
 .ho-rank .is-none em,.ho-rank .is-none b{color:#64748b}
@@ -288,6 +296,16 @@ legend.st-label{margin-bottom:8px}
   .ho-canvas.has-rank .ho-cloud{left:0}
   .ho-rank{background:#fdfcff;padding-top:60px}
 }
+
+/* 차분한 메인 화면: 제목 글꼴과 강조색을 가라앉힘 */
+.is-host .font-display{font-family:'Noto Sans KR',sans-serif;font-weight:700;letter-spacing:-.01em}
+.is-host .ho-name{background:none;color:#4b4a63}
+.is-host .ho-logo{background:#7a6aa6;box-shadow:0 3px 0 #574a80}
+.is-host .btn-primary{background:#6d5a96;box-shadow:0 4px 0 #4e4070,0 8px 16px rgba(78,64,112,.2)}
+.is-host .ho-empty p{color:#4b4a63}
+.ho-rank .is-top{background:#f4f3f8}
+.ho-rank .is-r1 b{background:#b8607e}.ho-rank .is-r2 b{background:#7a64a8}.ho-rank .is-top b{background:#4f74a8}
+.ho-rank-btn[aria-expanded=true]{background:#6d5a96}
 
 /* ===== 분임 화면 (휴대폰 우선) ===== */
 body.is-join #toast{bottom:calc(var(--jn-tray,0px) + 14px + env(safe-area-inset-bottom));width:max-content;line-height:1.4;text-wrap:balance}
@@ -3044,23 +3062,23 @@ const Store = (function () {
 
 /* ===== 디자인 설정 (오른쪽 패널) ===== */
 const Settings = (() => {
-  const KEY = 'valuecloud:design';
-  const DEFAULTS = { palette:'candy', font:'jua', density:78, depth:85, rotate:true };
+  const KEY = 'valuecloud:design2';
+  const DEFAULTS = { palette:'candy', font:'noto', density:78, depth:45, rotate:true };
   const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
   const PALETTES = { // 한 화면에 세 가지 색만
-    candy:  { name:'캔디 팝',       colors:['#e8487f','#8b46d6','#3b7de0'] },
-    sunset: { name:'선셋 트로피컬', colors:['#e0526b','#e07a2f','#a83a6b'] },
-    mint:   { name:'민트 오션',     colors:['#12a080','#0e93b5','#2f62c4'] },
-    berry:  { name:'네온 베리',     colors:['#b04fd0','#6d4fd6','#d9498a'] },
-    lemon:  { name:'레몬 라임',     colors:['#6fa81e','#1fa35c','#0d8f86'] },
-    galaxy: { name:'갤럭시',       colors:['#5b63e0','#3b7fe0','#8a4fd0'] },
+    candy:  { name:'파스텔',   colors:['#b8607e','#7a64a8','#4f74a8'] },
+    sunset: { name:'노을',     colors:['#b9605f','#b9773f','#8f5470'] },
+    mint:   { name:'숲',       colors:['#3e8a78','#3f7f96','#4f68a0'] },
+    berry:  { name:'베리',     colors:['#97609f','#6e62a6','#b0607e'] },
+    lemon:  { name:'올리브',   colors:['#6f8a3c','#4a8a5f','#3f8079'] },
+    galaxy: { name:'밤하늘',   colors:['#5c64a8','#4a72a6','#7a62a0'] },
   };
   const FONTS = {
+    noto:   { name:'노토 산스',  family:"'Noto Sans KR'", weight:700 },
     jua:    { name:'주아체',     family:"'Jua'",          weight:400 },
     dohyeon:{ name:'도현체',     family:"'Do Hyeon'",     weight:400 },
-    noto:   { name:'노토 산스',  family:"'Noto Sans KR'", weight:900 },
-    gaegu:  { name:'개구쟁이체', family:"'Gaegu'",        weight:700 },
+    gowun:  { name:'고운돋움',   family:"'Gowun Dodum'",  weight:400 },
   };
 
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -3386,7 +3404,7 @@ const Cloud = (() => {
     function paint(w, e, fs) { // 색·글꼴·두께
       const base = colorsOf()[w.color % colorsOf().length], f = fontOf(), k = opt.depth / 100, ext = MAX_EXT * k, st = e.body.style;
       const [px, py] = PAD;
-      const face = deepen(base, 3.5), dark = mix(face, '#1e1038', .48);
+      const face = deepen(base, 3.5), dark = mix(face, '#2a2833', .4);
       st.fontSize = fs.toFixed(2) + 'px'; st.fontFamily = `${f.family},'Noto Sans KR',sans-serif`; st.fontWeight = f.weight;
       e.body.className = 'wc-body wc-text';
       st.width = (w.m.w + px * 2) + 'em'; st.height = (w.m.h + py * 2) + 'em';
