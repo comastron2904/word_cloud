@@ -3444,7 +3444,7 @@ const Cloud = (() => {
       const e = els.get(id), it = items.find(i => i.id === id);
       if (!e || !e.target || !it) return hideTip();
       tipId = id;
-      tip.innerHTML = `<i>${it.rank}등</i>${esc(it.name)} <b>${it.score}점</b>`; tip.hidden = false;
+      tip.innerHTML = `<i>${it.rank}</i>${esc(it.name)} <b>${it.score}점</b>`; tip.hidden = false;
       const [x, y, a] = e.target, w = e.body.offsetWidth / 2, h = e.body.offsetHeight / 2;
       const ey = (Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h) * 1.12 + 14, tw = tip.offsetWidth / 2, th = tip.offsetHeight;
       const top = y - ey - th >= 6 ? y - ey - th : Math.min(y + ey + 6, H - th - 6);
@@ -3785,7 +3785,7 @@ const Host = (function () {
     $('.ho-canvas', stage).classList.toggle('has-rank', me.rankOpen);
     $('.ho-rank-btn', stage).setAttribute('aria-expanded', String(me.rankOpen));
     if (!me.rankOpen) return;
-    const row = (v, rank, score) => `<li class="${rank && rank <= 3 ? 'is-top is-r' + rank : rank ? '' : 'is-none'}"><b>${rank ? rank + '등' : '-'}</b>${iconImg(v.id, 'ho-rank-icon')}<span>${esc(v.name)}</span><em>${score}점</em></li>`;
+    const row = (v, rank, score) => `<li class="${rank && rank <= 3 ? 'is-top is-r' + rank : rank ? '' : 'is-none'}"><b>${rank || '-'}</b>${iconImg(v.id, 'ho-rank-icon')}<span>${esc(v.name)}</span><em>${score}점</em></li>`;
     box.innerHTML = `<h2 class="font-display">가치 순위</h2><ol>${items.map(i => row(i, i.rank, i.score)).join('')}${rest.map(v => row(v, 0, 0)).join('')}</ol>`;
   }
 
@@ -3797,7 +3797,7 @@ const Host = (function () {
     box.hidden = !team;
     if (!team) return;
     box.innerHTML = `<div class="ho-picked-top"><b class="font-display">${team}분임</b><button type="button" aria-label="닫기">${ICON.close}</button></div>` +
-      (raw ? `<ol>${raw.split(',').map((id, i) => `<li><b>${i + 1}등</b>${iconImg(id, 'ho-picked-icon')}<span>${esc(VALUE_BY_ID[id].name)}</span></li>`).join('')}</ol>` : '<p>아직 입력하지 않았어요</p>');
+      (raw ? `<ol>${raw.split(',').map((id, i) => `<li><b>${i + 1}</b>${iconImg(id, 'ho-picked-icon')}<span>${esc(VALUE_BY_ID[id].name)}</span></li>`).join('')}</ol>` : '<p>아직 입력하지 않았어요</p>');
     $('button', box).onclick = () => { showTeam(me, null); $(`.ho-chips [data-team="${team}"]`, stage).focus(); };
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && live && live.open && !e.defaultPrevented) showTeam(live, null); });
@@ -3994,7 +3994,7 @@ const Join = (() => {
       ${btn ? `<button class="btn btn-primary jn-wide" data-retry>${I.retry}${btn}</button>` : ''}</section>`;
     const resultList = p => `<ol class="jn-result">${p.map((id, i) => {
       const v = VALUE_BY_ID[id];
-      return v ? `<li class="jn-r${i + 1}" style="--bg:${v.bg};--line:${v.line}"><b class="jn-seal font-display">${i + 1}등</b>${iconImg(id, 'jn-ico')}<span class="font-display">${v.name}</span></li>` : '';
+      return v ? `<li class="jn-r${i + 1}" style="--bg:${v.bg};--line:${v.line}"><b class="jn-seal font-display">${i + 1}</b>${iconImg(id, 'jn-ico')}<span class="font-display">${v.name}</span></li>` : '';
     }).join('')}</ol>`;
 
     /* ---------- 불러오기 ---------- */
@@ -4110,7 +4110,7 @@ const Join = (() => {
           <span class="jn-me font-display">${team}분임</span>
           <button class="btn btn-white" data-change>${I.swap}분임 변경</button>
         </header>
-        <h1 class="font-display jn-ask" tabindex="-1">우리 모둠에서 <mark>가장 많은 표를 받은 가치</mark>를 1등부터 차례로 선택하세요</h1>
+        <h1 class="font-display jn-ask" tabindex="-1">우리 모둠에서 <mark>가장 많은 표를 받은 가치</mark>를 많이 받은 순서대로 선택하세요</h1>
         <p class="jn-info" role="status" ${sent ? '' : 'hidden'}>이미 입력한 분임이에요. 수정하면 다시 반영돼요.</p>
         <div class="jn-cards" role="group" aria-label="12가지 가치">${VALUES.map(v => `
           <button class="jn-card" data-id="${v.id}" aria-pressed="false" style="--bg:${v.bg};--line:${v.line}">
@@ -4131,8 +4131,8 @@ const Join = (() => {
     function tap(id) {
       if (sending) return;
       const name = VALUE_BY_ID[id].name, at = picks.indexOf(id), empty = picks.indexOf(null);
-      if (at >= 0) { picks[at] = null; say(`${name} 선택을 뺐어요. ${at + 1}등이 비었어요.`); }
-      else if (empty >= 0) { picks[empty] = id; say(`${name}, ${empty + 1}등으로 선택했어요.`); }
+      if (at >= 0) { picks[at] = null; say(`${name} 선택을 뺐어요. ${at + 1}번째 자리가 비었어요.`); }
+      else if (empty >= 0) { picks[empty] = id; say(`${name}, ${empty + 1}번째로 선택했어요.`); }
       else {
         toast('세 가지를 모두 골랐어요. 바꾸려면 하나를 먼저 빼 주세요.', 3200);
         const s = $('.jn-slots', main); s.classList.remove('is-nudge'); void s.offsetWidth; s.classList.add('is-nudge');
@@ -4148,21 +4148,21 @@ const Join = (() => {
         const r = picks.indexOf(b.dataset.id);
         b.className = 'jn-card' + (r >= 0 ? ` is-on jn-r${r + 1}` : '');
         b.setAttribute('aria-pressed', r >= 0);
-        $('.jn-seal', b).textContent = r >= 0 ? `${r + 1}등` : '';
+        $('.jn-seal', b).textContent = r >= 0 ? `${r + 1}` : '';
       }
       main.querySelectorAll('.jn-slot').forEach((b, i) => {
         const v = VALUE_BY_ID[picks[i]];
         b.classList.toggle('is-on', !!v); b.classList.toggle('is-next', i === next);
         b.disabled = !v || sending;
-        if (v) b.setAttribute('aria-label', `${i + 1}등 ${v.name}, 눌러서 빼기`); else b.setAttribute('aria-label', `${i + 1}등 비어 있음`);
+        if (v) b.setAttribute('aria-label', `${i + 1}번째 ${v.name}, 눌러서 빼기`); else b.setAttribute('aria-label', `${i + 1}번째 비어 있음`);
         b.style.cssText = v ? `--bg:${v.bg};--line:${v.line}` : '';
-        b.innerHTML = `<span class="jn-slot-top"><b class="jn-seal font-display">${i + 1}등</b>${v ? iconImg(v.id, 'jn-ico') + `<i>${I.x}</i>` : ''}</span><span class="jn-slot-name">${v ? v.name : i === next ? '골라 주세요' : ''}</span>`;
+        b.innerHTML = `<span class="jn-slot-top"><b class="jn-seal font-display">${i + 1}</b>${v ? iconImg(v.id, 'jn-ico') + `<i>${I.x}</i>` : ''}</span><span class="jn-slot-name">${v ? v.name : i === next ? '골라 주세요' : ''}</span>`;
       });
       const btn = $('.jn-submit', main), err = $('.jn-err', main);
       btn.disabled = next >= 0 || sending;
       btn.setAttribute('aria-busy', sending);
       $('[data-change]', main).disabled = sending;
-      btn.textContent = sending ? '제출하는 중…' : next >= 0 ? `${next + 1}등 가치를 선택하세요` : sendError ? '다시 제출하기' : '제출하기';
+      btn.textContent = sending ? '제출하는 중…' : next >= 0 ? `${next + 1}번째 가치를 선택하세요` : sendError ? '다시 제출하기' : '제출하기';
       err.textContent = sendError; err.hidden = !sendError;
       document.body.style.setProperty('--jn-tray', $('.jn-tray', main).offsetHeight + 'px');
     }
